@@ -772,9 +772,9 @@ class SubRequest(FixtureRequest):
         if node is None and scope is Scope.Class:
             # Fallback to function item itself.
             node = self._pyfuncitem
-        assert node, (
-            f'Could not obtain a node for scope "{scope}" for function {self._pyfuncitem!r}'
-        )
+        assert (
+            node
+        ), f'Could not obtain a node for scope "{scope}" for function {self._pyfuncitem!r}'
         return node
 
     def _check_scope(
@@ -836,9 +836,9 @@ class FixtureLookupError(LookupError):
         # new cases it might break.
         # Add the assert to make it clearer to developer that this will fail, otherwise
         # it crashes because `fspath` does not get set due to `stack` being empty.
-        assert self.msg is None or self.fixturestack, (
-            "formatrepr assumptions broken, rewrite it to handle it"
-        )
+        assert (
+            self.msg is None or self.fixturestack
+        ), "formatrepr assumptions broken, rewrite it to handle it"
         if msg is not None:
             # The last fixture raise an error, let's present
             # it at the requesting side.
@@ -920,14 +920,17 @@ def call_fixture_func(
         fixturefunc = cast(Callable[..., Generator[FixtureValue]], fixturefunc)
         generator = fixturefunc(**kwargs)
         try:
+            print(f"FIXTURES: Calling fixture generator {fixturefunc}", flush=True)
             fixture_result = next(generator)
         except StopIteration:
             raise ValueError(f"{request.fixturename} did not yield a value") from None
         finalizer = functools.partial(_teardown_yield_fixture, fixturefunc, generator)
         request.addfinalizer(finalizer)
     else:
+        print(f"FIXTURES: Calling fixture function {fixturefunc}", flush=True)
         fixturefunc = cast(Callable[..., FixtureValue], fixturefunc)
         fixture_result = fixturefunc(**kwargs)
+    print(f"FIXTURES: {request.fixturename} returned {fixture_result}", flush=True)
     return fixture_result
 
 
@@ -935,6 +938,7 @@ def _teardown_yield_fixture(fixturefunc, it) -> None:
     """Execute the teardown of a fixture function by advancing the iterator
     after the yield and ensure the iteration ends (if not it means there is
     more than one yield in the function)."""
+    print(f"FIXTURES: Tearing down yield fixture {fixturefunc}", flush=True)
     try:
         next(it)
     except StopIteration:
@@ -947,6 +951,7 @@ def _teardown_yield_fixture(fixturefunc, it) -> None:
             f"{fs}:{lineno + 1}",
             pytrace=False,
         )
+    print(f"FIXTURES: Teardown of {fixturefunc} complete", flush=True)
 
 
 def _eval_scope_callable(
@@ -1920,9 +1925,11 @@ def _show_fixtures_per_test(config: Config, session: Session) -> None:
         if fixture_doc:
             write_docstring(
                 tw,
-                fixture_doc.split("\n\n", maxsplit=1)[0]
-                if verbose <= 0
-                else fixture_doc,
+                (
+                    fixture_doc.split("\n\n", maxsplit=1)[0]
+                    if verbose <= 0
+                    else fixture_doc
+                ),
             )
         else:
             tw.line("    no docstring available", red=True)
