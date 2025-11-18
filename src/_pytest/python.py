@@ -154,7 +154,16 @@ def pytest_pyfunc_call(pyfuncitem: Function) -> object | None:
         async_fail(pyfuncitem.nodeid)
     funcargs = pyfuncitem.funcargs
     testargs = {arg: funcargs[arg] for arg in pyfuncitem._fixtureinfo.argnames}
-    result = testfunction(**testargs)
+    print(
+        f"PYTEST: Calling test function {pyfuncitem.nodeid} with args {testargs}",
+        flush=True,
+    )
+    try:
+        result = testfunction(**testargs)
+        print(f"PYTEST: Test function {pyfuncitem.nodeid} has returned", flush=True)
+    except:
+        print(f"PYTEST: Test function {pyfuncitem.nodeid} raised exception", flush=True)
+        raise
     if hasattr(result, "__await__") or hasattr(result, "__aiter__"):
         async_fail(pyfuncitem.nodeid)
     elif result is not None:
@@ -920,9 +929,9 @@ class IdMaker:
                         new_id = f"{id}{suffix}{id_suffixes[id]}"
                     resolved_ids[index] = new_id
                     id_suffixes[id] += 1
-        assert len(resolved_ids) == len(set(resolved_ids)), (
-            f"Internal error: {resolved_ids=}"
-        )
+        assert len(resolved_ids) == len(
+            set(resolved_ids)
+        ), f"Internal error: {resolved_ids=}"
         return resolved_ids
 
     def _resolve_ids(self) -> Iterable[str | _HiddenParam]:
